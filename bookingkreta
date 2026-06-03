@@ -1,0 +1,495 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <iomanip>
+#include <algorithm>
+
+using namespace std;
+//Nama tim :Satria Wicaksana 123250063
+//			Orlen Nugraha	 123250046
+// PROJECT BOOKING(PEMESANAN) KERETA API ONLINE
+
+struct Tiket {
+    int    idTiket;
+    string namaPenumpang;
+    string namaKereta;
+    string stasiunAsal;
+    string stasiunTujuan;
+    string tanggalBerangkat;   
+    double hargaTiket;
+};
+
+const int MAKS_TIKET  = 100;       
+const string NAMA_FILE = "tiket.dat"; 
+
+Tiket daftarTiket[MAKS_TIKET];       
+int   jumlahTiket = 0;               
+
+void  tampilkanHeader();
+void  tampilkanMenu();
+int   inputPilihan();
+
+// --- CRUD ---
+void  tambahPemesanan();
+void  hapusPemesanan();
+
+// --- Tampilkan (rekursi) ---
+void  tampilkanSemuaRekursi(Tiket* arr, int indeks, int total);
+void  tampilkanSemua();
+
+// --- Searching ---
+int   linearSearchByID(Tiket* arr, int total, int id);
+int   linearSearchByNama(Tiket* arr, int total, const string& nama);
+void  cariPemesanan();
+
+// --- Sorting ---
+void  bubbleSortByNama(Tiket* arr, int total);
+void  bubbleSortByHarga(Tiket* arr, int total);
+void  bubbleSortByTanggal(Tiket* arr, int total);
+void  urutkanData();
+
+// --- File Handling ---
+void  simpanKeFile();
+void  bacaDariFile();
+
+// --- Utilitas ---
+int   generateID();
+void  cetakSatuTiket(const Tiket& t);
+void  garisPemisah(char c = '-', int n = 70);
+
+int main() {
+    int pilihan;
+
+    tampilkanHeader();
+    bacaDariFile();   // muat data tersimpan saat program mulai
+
+    do {
+        tampilkanMenu();
+        pilihan = inputPilihan();
+
+        switch (pilihan) {
+            case 1: tambahPemesanan();     break;
+            case 2: tampilkanSemua();      break;
+            case 3: cariPemesanan();       break;
+            case 4: urutkanData();         break;
+            case 5: simpanKeFile();        break;
+            case 6: bacaDariFile();        break;
+            case 7: hapusPemesanan();      break;
+            case 8:
+                cout << "\n  Terima kasih telah menggunakan sistem ini. Sampai jumpa!\n\n";
+                break;
+            default:
+                cout << "\n  [!] Pilihan tidak valid. Silakan coba lagi.\n";
+        }
+    } while (pilihan != 8);
+
+    return 0;
+}
+
+void tampilkanHeader() {
+    garisPemisah('=');
+    cout << setw(45) << "SISTEM PEMESANAN TIKET KERETA API ONLINE\n";
+    garisPemisah('=');
+    cout << "\n";
+}
+
+void tampilkanMenu() {
+    cout << "\n";
+    garisPemisah();
+    cout << "  MENU UTAMA\n";
+    garisPemisah();
+    cout << "  1. Tambah Pemesanan Tiket\n";
+    cout << "  2. Tampilkan Semua Pemesanan\n";
+    cout << "  3. Cari Pemesanan\n";
+    cout << "  4. Urutkan Data Pemesanan\n";
+    cout << "  5. Simpan ke File\n";
+    cout << "  6. Baca dari File\n";
+    cout << "  7. Hapus Pemesanan\n";
+    cout << "  8. Keluar\n";
+    garisPemisah();
+    cout << "  Pilihan Anda: ";
+}
+
+int inputPilihan() {
+    int p;
+    cin >> p;
+    cin.ignore();   // bersihkan newline sisa
+    return p;
+}
+
+int generateID() {
+    // Pointer untuk iterasi array
+    Tiket* ptr = daftarTiket;
+    int maks = 0;
+    for (int i = 0; i < jumlahTiket; i++) {
+        if ((ptr + i)->idTiket > maks)
+            maks = (ptr + i)->idTiket;
+    }
+    return maks + 1;
+}
+
+// FUNGSI: Menampilkan garis pemisah
+void garisPemisah(char c, int n) {
+    cout << "  ";
+    for (int i = 0; i < n; i++) cout << c;
+    cout << "\n";
+}
+
+// FUNGSI: Mencetak satu baris data tiket secara terformat
+void cetakSatuTiket(const Tiket& t) {
+    cout << "  +------------------------------------------+\n";
+    cout << "  | ID Tiket        : " << left << setw(24) << t.idTiket       << "|\n";
+    cout << "  | Nama Penumpang  : " << left << setw(24) << t.namaPenumpang << "|\n";
+    cout << "  | Nama Kereta     : " << left << setw(24) << t.namaKereta    << "|\n";
+    cout << "  | Stasiun Asal    : " << left << setw(24) << t.stasiunAsal   << "|\n";
+    cout << "  | Stasiun Tujuan  : " << left << setw(24) << t.stasiunTujuan << "|\n";
+    cout << "  | Tanggal Berangkat: " << left << setw(23) << t.tanggalBerangkat << "|\n";
+    cout << "  | Harga Tiket     : Rp " << fixed << setprecision(0)
+         << setw(21) << left << t.hargaTiket << "|\n";
+    cout << "  +------------------------------------------+\n";
+}
+
+
+void tambahPemesanan() {
+    if (jumlahTiket >= MAKS_TIKET) {
+        cout << "\n  [!] Data penuh! Tidak dapat menambah tiket baru.\n";
+        return;
+    }
+
+    // Menggunakan pointer ke elemen berikutnya dalam array
+    Tiket* baru = &daftarTiket[jumlahTiket];
+
+    baru->idTiket = generateID();
+
+    cout << "\n  === TAMBAH PEMESANAN TIKET ===\n";
+    cout << "  ID Tiket (otomatis): " << baru->idTiket << "\n";
+
+    cout << "  Nama Penumpang      : ";
+    getline(cin, baru->namaPenumpang);
+
+    cout << "  Nama Kereta         : ";
+    getline(cin, baru->namaKereta);
+
+    cout << "  Stasiun Asal        : ";
+    getline(cin, baru->stasiunAsal);
+
+    cout << "  Stasiun Tujuan      : ";
+    getline(cin, baru->stasiunTujuan);
+
+    cout << "  Tanggal Berangkat (YYYY-MM-DD): ";
+    getline(cin, baru->tanggalBerangkat);
+
+    cout << "  Harga Tiket (Rp)    : ";
+    cin  >> baru->hargaTiket;
+    cin.ignore();
+
+    jumlahTiket++;
+
+    cout << "\n  [OK] Tiket berhasil ditambahkan! (ID: " << baru->idTiket << ")\n";
+}
+
+void tampilkanSemuaRekursi(Tiket* arr, int indeks, int total) {
+    // Basis kasus: sudah melewati elemen terakhir
+    if (indeks >= total) return;
+
+    // Cetak tiket pada indeks saat ini
+    cout << "\n  [" << (indeks + 1) << "/" << total << "] ";
+    cetakSatuTiket(*(arr + indeks));   // dereference pointer
+
+    // Pemanggilan rekursif ke indeks berikutnya
+    tampilkanSemuaRekursi(arr, indeks + 1, total);
+}
+
+// FUNGSI: Wrapper untuk menampilkan semua tiket
+
+void tampilkanSemua() {
+    cout << "\n";
+    garisPemisah('=');
+    cout << "  DAFTAR SEMUA PEMESANAN TIKET\n";
+    garisPemisah('=');
+
+    if (jumlahTiket == 0) {
+        cout << "  [!] Belum ada data pemesanan.\n";
+        return;
+    }
+
+    // Memanggil fungsi rekursi mulai dari indeks 0
+    tampilkanSemuaRekursi(daftarTiket, 0, jumlahTiket);
+
+    cout << "\n  Total pemesanan: " << jumlahTiket << " tiket\n";
+}
+
+// FUNGSI: Linear Search berdasarkan ID tiket
+//   Mengembalikan indeks jika ditemukan, -1 jika tidak
+int linearSearchByID(Tiket* arr, int total, int id) {
+    for (int i = 0; i < total; i++) {
+        if ((arr + i)->idTiket == id)
+            return i;
+    }
+    return -1;
+}
+
+// FUNGSI: Linear Search berdasarkan nama penumpang
+
+int linearSearchByNama(Tiket* arr, int total, const string& nama) {
+    string namaCari = nama;
+    // Ubah ke huruf kecil untuk perbandingan
+    transform(namaCari.begin(), namaCari.end(), namaCari.begin(), ::tolower);
+
+    for (int i = 0; i < total; i++) {
+        string namaData = (arr + i)->namaPenumpang;
+        transform(namaData.begin(), namaData.end(), namaData.begin(), ::tolower);
+
+        // Cek apakah namaCari adalah substring dari namaData
+        if (namaData.find(namaCari) != string::npos)
+            return i;
+    }
+    return -1;
+}
+
+// Menu pencarian tiket
+void cariPemesanan() {
+    if (jumlahTiket == 0) {
+        cout << "\n  [!] Belum ada data untuk dicari.\n";
+        return;
+    }
+
+    cout << "\n  === CARI PEMESANAN ===\n";
+    cout << "  1. Cari berdasarkan ID Tiket\n";
+    cout << "  2. Cari berdasarkan Nama Penumpang\n";
+    cout << "  Pilihan: ";
+
+    int pilihan;
+    cin >> pilihan;
+    cin.ignore();
+
+    int hasil = -1;
+
+    if (pilihan == 1) {
+        cout << "  Masukkan ID Tiket: ";
+        int id;
+        cin >> id;
+        cin.ignore();
+        hasil = linearSearchByID(daftarTiket, jumlahTiket, id);
+    } else if (pilihan == 2) {
+        cout << "  Masukkan Nama Penumpang: ";
+        string nama;
+        getline(cin, nama);
+        hasil = linearSearchByNama(daftarTiket, jumlahTiket, nama);
+    } else {
+        cout << "  [!] Pilihan tidak valid.\n";
+        return;
+    }
+
+    if (hasil == -1) {
+        cout << "\n  [!] Data tidak ditemukan.\n";
+    } else {
+        cout << "\n  [OK] Data ditemukan:\n";
+        cetakSatuTiket(*(daftarTiket + hasil));
+    }
+}
+
+// Bubble Sort berdasarkan nama penumpang (AâZ)
+void bubbleSortByNama(Tiket* arr, int total) {
+    for (int i = 0; i < total - 1; i++) {
+        for (int j = 0; j < total - i - 1; j++) {
+            // Bandingkan dua elemen bersebelahan menggunakan pointer
+            if ((arr + j)->namaPenumpang > (arr + j + 1)->namaPenumpang) {
+                // Tukar menggunakan pointer
+                Tiket tmp     = *(arr + j);
+                *(arr + j)    = *(arr + j + 1);
+                *(arr + j + 1)= tmp;
+            }
+        }
+    }
+}
+
+// Bubble Sort berdasarkan harga tiket (murahâmahal)
+void bubbleSortByHarga(Tiket* arr, int total) {
+    for (int i = 0; i < total - 1; i++) {
+        for (int j = 0; j < total - i - 1; j++) {
+            if ((arr + j)->hargaTiket > (arr + j + 1)->hargaTiket) {
+                Tiket tmp     = *(arr + j);
+                *(arr + j)    = *(arr + j + 1);
+                *(arr + j + 1)= tmp;
+            }
+        }
+    }
+}
+
+// Bubble Sort berdasarkan tanggal keberangkatan (lamaâbaru)
+
+void bubbleSortByTanggal(Tiket* arr, int total) {
+    for (int i = 0; i < total - 1; i++) {
+        for (int j = 0; j < total - i - 1; j++) {
+        
+            if ((arr + j)->tanggalBerangkat > (arr + j + 1)->tanggalBerangkat) {
+                Tiket tmp     = *(arr + j);
+                *(arr + j)    = *(arr + j + 1);
+                *(arr + j + 1)= tmp;
+            }
+        }
+    }
+}
+
+// Menu pengurutan data
+
+void urutkanData() {
+    if (jumlahTiket == 0) {
+        cout << "\n  [!] Belum ada data untuk diurutkan.\n";
+        return;
+    }
+
+    cout << "\n  === URUTKAN DATA PEMESANAN ===\n";
+    cout << "  1. Urutkan berdasarkan Nama Penumpang (AâZ)\n";
+    cout << "  2. Urutkan berdasarkan Harga Tiket (murahâmahal)\n";
+    cout << "  3. Urutkan berdasarkan Tanggal Berangkat (lamaâbaru)\n";
+    cout << "  Pilihan: ";
+
+    int pilihan;
+    cin >> pilihan;
+    cin.ignore();
+
+    switch (pilihan) {
+        case 1:
+            bubbleSortByNama(daftarTiket, jumlahTiket);
+            cout << "\n  [OK] Data berhasil diurutkan berdasarkan Nama Penumpang.\n";
+            break;
+        case 2:
+            bubbleSortByHarga(daftarTiket, jumlahTiket);
+            cout << "\n  [OK] Data berhasil diurutkan berdasarkan Harga Tiket.\n";
+            break;
+        case 3:
+            bubbleSortByTanggal(daftarTiket, jumlahTiket);
+            cout << "\n  [OK] Data berhasil diurutkan berdasarkan Tanggal Berangkat.\n";
+            break;
+        default:
+            cout << "\n  [!] Pilihan tidak valid.\n";
+            return;
+    }
+
+    tampilkanSemua();
+}
+
+//  Simpan data ke file (fstream - ofstream)
+void simpanKeFile() {
+    ofstream file(NAMA_FILE);   
+
+    if (!file.is_open()) {
+        cout << "\n  [!] Gagal membuka file untuk ditulis.\n";
+        return;
+    }
+
+    file << jumlahTiket << "\n";
+
+    Tiket* ptr = daftarTiket;
+    for (int i = 0; i < jumlahTiket; i++) {
+        file << (ptr + i)->idTiket          << "|"
+             << (ptr + i)->namaPenumpang    << "|"
+             << (ptr + i)->namaKereta       << "|"
+             << (ptr + i)->stasiunAsal      << "|"
+             << (ptr + i)->stasiunTujuan    << "|"
+             << (ptr + i)->tanggalBerangkat << "|"
+             << (ptr + i)->hargaTiket       << "\n";
+    }
+
+    file.close();
+    cout << "\n  [OK] Data berhasil disimpan ke file \"" << NAMA_FILE << "\".\n";
+    cout << "  Total: " << jumlahTiket << " tiket.\n";
+}
+
+// Baca data dari file (fstream - ifstream)
+void bacaDariFile() {
+    ifstream file(NAMA_FILE);   // buka file untuk dibaca
+
+    if (!file.is_open()) {
+        // File belum ada, tidak dianggap error saat pertama kali
+        return;
+    }
+
+    int total = 0;
+    file >> total;
+    file.ignore();   // lewati newline setelah angka jumlah
+
+    if (total <= 0 || total > MAKS_TIKET) {
+        file.close();
+        return;
+    }
+
+    jumlahTiket = 0;
+
+    for (int i = 0; i < total; i++) {
+        string baris;
+        if (!getline(file, baris)) break;
+
+        Tiket* t = &daftarTiket[jumlahTiket];
+        int    pos = 0;
+        auto   nextField = [&]() -> string {
+            int awal = pos;
+            while (pos < (int)baris.size() && baris[pos] != '|') pos++;
+            string hasil = baris.substr(awal, pos - awal);
+            if (pos < (int)baris.size()) pos++;   // lewati '|'
+            return hasil;
+        };
+
+        t->idTiket          = stoi(nextField());
+        t->namaPenumpang    = nextField();
+        t->namaKereta       = nextField();
+        t->stasiunAsal      = nextField();
+        t->stasiunTujuan    = nextField();
+        t->tanggalBerangkat = nextField();
+        t->hargaTiket       = stod(nextField());
+
+        jumlahTiket++;
+    }
+
+    file.close();
+
+    if (jumlahTiket > 0)
+        cout << "\n  [OK] " << jumlahTiket
+             << " tiket berhasil dimuat dari file \"" << NAMA_FILE << "\".\n";
+}
+
+// Hapus pemesanan berdasarkan ID tiket
+void hapusPemesanan() {
+    if (jumlahTiket == 0) {
+        cout << "\n  [!] Tidak ada data untuk dihapus.\n";
+        return;
+    }
+
+    cout << "\n  === HAPUS PEMESANAN ===\n";
+    cout << "  Masukkan ID Tiket yang akan dihapus: ";
+    int id;
+    cin >> id;
+    cin.ignore();
+
+    // Cari tiket dengan linear search menggunakan pointer
+    int indeks = linearSearchByID(daftarTiket, jumlahTiket, id);
+
+    if (indeks == -1) {
+        cout << "\n  [!] Tiket dengan ID " << id << " tidak ditemukan.\n";
+        return;
+    }
+
+    cout << "\n  Data yang akan dihapus:\n";
+    cetakSatuTiket(*(daftarTiket + indeks));
+
+    cout << "  Yakin ingin menghapus? (y/n): ";
+    char konfirmasi;
+    cin >> konfirmasi;
+    cin.ignore();
+
+    if (konfirmasi != 'y' && konfirmasi != 'Y') {
+        cout << "  [!] Penghapusan dibatalkan.\n";
+        return;
+    }
+
+    Tiket* ptr = daftarTiket;
+    for (int i = indeks; i < jumlahTiket - 1; i++) {
+        *(ptr + i) = *(ptr + i + 1);
+    }
+    jumlahTiket--;
+
+    cout << "\n  [OK] Tiket dengan ID " << id << " berhasil dihapus.\n";
+    cout << "  Sisa tiket: " << jumlahTiket << "\n";
+}
